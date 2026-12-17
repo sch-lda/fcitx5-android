@@ -26,4 +26,18 @@ data class DataDescriptor(
      * Symbolic links from target -> source
      */
     val symlinks: Map<String, String> = mapOf()
-)
+) {
+    fun normalizePaths() = copy(
+        files = files.mapKeys { (path, _) -> path.replace('\\', '/') },
+        symlinks = symlinks.entries.associate { (target, source) ->
+            target.replace('\\', '/') to source.replace('\\', '/')
+        }
+    )
+
+    fun forgetMissingPaths(fileExists: (String) -> Boolean, linkExists: (String) -> Boolean): DataDescriptor {
+        val existingFiles = files.filter { (path, hash) -> hash.isEmpty() || fileExists(path) }
+        val existingLinks = symlinks.filterKeys(linkExists)
+        return if (existingFiles.size == files.size && existingLinks.size == symlinks.size) this
+        else copy(sha256 = "", files = existingFiles, symlinks = existingLinks)
+    }
+}

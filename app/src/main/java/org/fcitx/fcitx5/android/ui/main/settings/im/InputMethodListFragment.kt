@@ -8,6 +8,7 @@ import android.os.Build
 import android.view.View
 import androidx.lifecycle.Lifecycle
 import org.fcitx.fcitx5.android.core.InputMethodEntry
+import org.fcitx.fcitx5.android.core.ImeProfileGuard
 import org.fcitx.fcitx5.android.core.SubtypeManager
 import org.fcitx.fcitx5.android.daemon.launchOnReady
 import org.fcitx.fcitx5.android.ui.common.BaseDynamicListUi
@@ -23,8 +24,10 @@ class InputMethodListFragment : ProgressFragment(), OnItemChangedListener<InputM
 
     private fun updateIMState() {
         if (isInitialized) {
+            val names = ui.entries.map { it.uniqueName }
+            ImeProfileGuard.save(names)
             fcitx.launchOnReady { f ->
-                f.setEnabledIme(ui.entries.map { it.uniqueName }.toTypedArray())
+                f.setEnabledIme(names.toTypedArray())
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     SubtypeManager.syncWith(f.enabledIme())
                 }
@@ -35,6 +38,8 @@ class InputMethodListFragment : ProgressFragment(), OnItemChangedListener<InputM
     private lateinit var ui: BaseDynamicListUi<InputMethodEntry>
 
     override suspend fun initialize(): View {
+        // Heal a profile that lost entries at boot before showing the list.
+        fcitx.runOnReady { ImeProfileGuard.restore(this) }
         val available = fcitx.runOnReady { availableIme().toSet() }
         val initialEnabled = fcitx.runOnReady { enabledIme().toList() }
         ui = requireContext().DynamicListUi(

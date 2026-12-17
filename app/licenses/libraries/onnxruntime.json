@@ -1,0 +1,9 @@
+{
+    "uniqueId": "microsoft/onnxruntime",
+    "artifactVersion": "1.31.0",
+    "description": "ONNX inference runtime",
+    "name": "ONNX Runtime",
+    "website": "https://github.com/microsoft/onnxruntime",
+    "tag": "native",
+    "licenses": ["MIT"]
+}

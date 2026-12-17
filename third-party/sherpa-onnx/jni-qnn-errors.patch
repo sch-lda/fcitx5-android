@@ -1,0 +1,20 @@
+diff --git a/sherpa-onnx/jni/online-recognizer.cc b/sherpa-onnx/jni/online-recognizer.cc
+--- a/sherpa-onnx/jni/online-recognizer.cc
++++ b/sherpa-onnx/jni/online-recognizer.cc
+@@ -377,10 +377,14 @@ Java_com_k2fsa_sherpa_onnx_OnlineRecognizer_isEndpoint(JNIEnv * /*env*/,
+ SHERPA_ONNX_EXTERN_C
+ JNIEXPORT void JNICALL Java_com_k2fsa_sherpa_onnx_OnlineRecognizer_decode(
+-    JNIEnv * /*env*/, jobject /*obj*/, jlong ptr, jlong stream_ptr) {
++    JNIEnv *env, jobject /*obj*/, jlong ptr, jlong stream_ptr) {
+   auto recognizer = reinterpret_cast<sherpa_onnx::OnlineRecognizer *>(ptr);
+   auto stream = reinterpret_cast<sherpa_onnx::OnlineStream *>(stream_ptr);
+ 
+-  recognizer->DecodeStream(stream);
++  try {
++    recognizer->DecodeStream(stream);
++  } catch (const std::exception &e) {
++    RethrowCxxExceptionAsJava(env, e, "OnlineRecognizer decode failed");
++  }
+ }
+ 
+ SHERPA_ONNX_EXTERN_C

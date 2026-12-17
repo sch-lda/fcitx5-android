@@ -36,6 +36,9 @@ object AppUtil {
     fun launchMainToKeyboard(context: Context) =
         launchMainToDest(context, SettingsRoute.VirtualKeyboard)
 
+    fun launchMainToOfflineVoice(context: Context) =
+        launchMainToDest(context, SettingsRoute.OfflineVoice)
+
     fun launchMainToInputMethodList(context: Context) =
         launchMainToDest(context, SettingsRoute.InputMethodList)
 

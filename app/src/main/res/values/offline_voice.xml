@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_voice">Offline voice input</string>
+    <string name="offline_voice_settings_summary">Set up the microphone and local speech models.</string>
+    <string name="offline_voice_microphone">Microphone permission</string>
+    <string name="offline_voice_mic_granted">Granted</string>
+    <string name="offline_voice_mic_required">Allow recording for voice input.</string>
+    <string name="offline_voice_app_settings">App settings</string>
+    <string name="offline_voice_use">Enable spacebar dictation</string>
+    <string name="offline_voice_enabled">Hold the spacebar to speak</string>
+    <string name="offline_voice_hold_space">Hold to speak</string>
+    <string name="offline_voice_cpu_model">CPU model</string>
+    <string name="offline_voice_qnn_model">Qualcomm QNN model</string>
+    <string name="offline_voice_model_size">Download or import the Chinese–English model (%1$s).</string>
+    <string name="offline_voice_model_source">Download from GitHub (%1$s) or import the matching .tar.bz2 archive.</string>
+    <string name="offline_voice_model_installed">Installed</string>
+    <string name="offline_voice_import">Import</string>
+    <string name="offline_voice_download">Download</string>
+    <string name="offline_voice_model_progress">Reading model… %1$d%%</string>
+    <string name="offline_voice_model_extract">Extracting model…</string>
+    <string name="offline_voice_model_error">Could not install the model. Check the archive, connection and free space.</string>
+    <string name="offline_voice_setup">Install a voice model and grant microphone access.</string>
+    <string name="offline_voice_install_cpu">QNN initialization failed. Install the CPU model to use voice input.</string>
+    <string name="offline_voice_loading">Loading voice model…</string>
+    <string name="offline_voice_listening">Release to insert text · %1$s</string>
+    <string name="offline_voice_finishing">Finishing…</string>
+    <string name="offline_voice_empty">No speech recognized</string>
+    <string name="offline_voice_failed">Voice input failed</string>
+</resources>

@@ -1,0 +1,9 @@
+{
+    "uniqueId": "k2-fsa/sherpa-onnx",
+    "artifactVersion": "2.0.2",
+    "description": "Local streaming speech recognition",
+    "name": "sherpa-onnx",
+    "website": "https://github.com/k2-fsa/sherpa-onnx",
+    "tag": "native",
+    "licenses": ["Apache-2.0"]
+}

@@ -12,6 +12,7 @@ import android.os.Build
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.BuildConfig
+import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.core.data.DataManager.dataDir
 import org.fcitx.fcitx5.android.utils.FileUtil
 import org.fcitx.fcitx5.android.utils.appContext
@@ -45,7 +46,7 @@ object DataManager {
 
     // should be consistent with the deserialization in DataDescriptorPlugin (:build-logic)
     private fun deserializeDataDescriptor(raw: String): DataDescriptor {
-        return json.decodeFromString<DataDescriptor>(raw)
+        return json.decodeFromString<DataDescriptor>(raw).normalizePaths()
     }
 
     private fun serializeDataDescriptor(descriptor: DataDescriptor): String {
@@ -189,6 +190,11 @@ object DataManager {
         val oldDescriptor = destDescriptorFile
             .runCatching { deserializeDataDescriptor(bufferedReader().use { it.readText() }) }
             .getOrElse { DataDescriptor("", emptyMap(), emptyMap()) }
+            // Recover packaged files lost during a previous sync, even when their hashes are unchanged.
+            .forgetMissingPaths(
+                fileExists = { path -> dataDir.resolve(path).isFile },
+                linkExists = { path -> FileUtil.isSymlink(dataDir.resolve(path)) }
+            )
 
         // load app's data descriptor
         val mainDescriptor = appContext.assets.getDataDescriptor()
@@ -235,7 +241,14 @@ object DataManager {
 
         // Compute the difference of the created one and the old one
         // Run actions to migrate to the new hierarchy
-        DataHierarchy.diff(oldDescriptor, newHierarchy).sortedByDescending { it.ordinal }.forEach {
+        // In direct boot other apps (plugins) may be temporarily invisible, so their files
+        // would look orphaned. Keep them and keep the old descriptor until user unlock.
+        val inDirectBoot = runCatching { FcitxApplication.getInstance().isDirectBootMode }
+            .getOrDefault(false)
+        val actions = DataHierarchy.diff(oldDescriptor, newHierarchy)
+            .filterNot { inDirectBoot && (it is FileAction.DeleteDir || it is FileAction.DeleteFile) }
+            .sortedByDescending { it.ordinal }
+        actions.forEach {
             Timber.d("Action: $it")
             when (it) {
                 is FileAction.CreateFile -> {
@@ -264,7 +277,11 @@ object DataManager {
         }
         // save the new hierarchy as the data descriptor to be used in the next run
         destDescriptorFile.bufferedWriter().use {
-            it.write(serializeDataDescriptor(newHierarchy.downToDataDescriptor()))
+            it.write(
+                serializeDataDescriptor(
+                    if (inDirectBoot) oldDescriptor else newHierarchy.downToDataDescriptor()
+                )
+            )
         }
         callbacks.forEach { it() }
         callbacks.clear()

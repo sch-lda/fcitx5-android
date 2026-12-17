@@ -22,6 +22,7 @@ import org.fcitx.fcitx5.android.input.keyboard.SpaceLongPressBehavior
 import org.fcitx.fcitx5.android.input.keyboard.SwipeSymbolDirection
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.popup.EmojiModifier
+import org.fcitx.fcitx5.android.input.voice.OfflineVoiceEngine
 import org.fcitx.fcitx5.android.utils.DeviceUtil
 import org.fcitx.fcitx5.android.utils.appContext
 import org.fcitx.fcitx5.android.utils.vibrator
@@ -36,6 +37,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val pid = int("pid", 0)
         val editorInfoInspector = bool("editor_info_inspector", false)
         val needNotifications = bool("need_notifications", true)
+        val enabledImeSnapshot = string("enabled_ime_snapshot", "")
+        val enabledImeSnapshotInitialized = bool("enabled_ime_snapshot_initialized", false)
     }
 
     inner class Advanced : ManagedPreferenceCategory(R.string.advanced, sharedPreferences) {
@@ -401,6 +404,13 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             }
         }
 
+    private fun migrateOfflineVoiceShortcut() {
+        if (keyboard.preferredVoiceInput.getValue() != "offline_voice") return
+        keyboard.spaceKeyLongPressBehavior.setValue(SpaceLongPressBehavior.OfflineVoice)
+        keyboard.showVoiceInputButton.setValue(false)
+        keyboard.preferredVoiceInput.setValue("")
+    }
+
     @RequiresApi(Build.VERSION_CODES.N)
     fun syncToDeviceEncryptedStorage() {
         val ctx = appContext.createDeviceProtectedStorageContext()
@@ -409,6 +419,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             listOf(
                 internal.verboseLog,
                 internal.editorInfoInspector,
+                internal.enabledImeSnapshot,
+                internal.enabledImeSnapshotInitialized,
                 advanced.ignoreSystemCursor,
                 advanced.disableAnimation,
                 advanced.vivoKeypressWorkaround
@@ -436,7 +448,9 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         fun init(sharedPreferences: SharedPreferences) {
             if (instance != null)
                 return
-            instance = AppPrefs(sharedPreferences)
+            instance = AppPrefs(sharedPreferences).apply {
+                if (OfflineVoiceEngine.isAvailable) migrateOfflineVoiceShortcut()
+            }
             sharedPreferences.registerOnSharedPreferenceChangeListener(getInstance().onSharedPreferenceChangeListener)
         }
 

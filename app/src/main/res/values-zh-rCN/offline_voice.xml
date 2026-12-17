@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_voice">离线语音输入</string>
+    <string name="offline_voice_settings_summary">设置麦克风权限与本地语音模型。</string>
+    <string name="offline_voice_microphone">麦克风权限</string>
+    <string name="offline_voice_mic_granted">已授权</string>
+    <string name="offline_voice_mic_required">允许语音输入使用麦克风。</string>
+    <string name="offline_voice_app_settings">应用设置</string>
+    <string name="offline_voice_use">启用空格键语音输入</string>
+    <string name="offline_voice_enabled">长按空格键说话</string>
+    <string name="offline_voice_hold_space">按住说话</string>
+    <string name="offline_voice_cpu_model">CPU 模型</string>
+    <string name="offline_voice_qnn_model">高通 QNN 模型</string>
+    <string name="offline_voice_model_size">下载或导入中英双语模型（%1$s）。</string>
+    <string name="offline_voice_model_source">从 GitHub 下载（%1$s）或导入对应的 .tar.bz2 模型包。</string>
+    <string name="offline_voice_model_installed">已安装</string>
+    <string name="offline_voice_import">导入</string>
+    <string name="offline_voice_download">下载</string>
+    <string name="offline_voice_model_progress">正在读取模型… %1$d%%</string>
+    <string name="offline_voice_model_extract">正在解压模型…</string>
+    <string name="offline_voice_model_error">安装模型失败，请检查模型包、网络和剩余空间。</string>
+    <string name="offline_voice_setup">请安装语音模型并授权麦克风。</string>
+    <string name="offline_voice_install_cpu">QNN 初始化失败，请安装 CPU 模型以使用语音输入。</string>
+    <string name="offline_voice_loading">正在加载语音模型…</string>
+    <string name="offline_voice_listening">松手上屏 · %1$s</string>
+    <string name="offline_voice_finishing">正在处理…</string>
+    <string name="offline_voice_empty">未识别到语音</string>
+    <string name="offline_voice_failed">语音输入失败</string>
+</resources>

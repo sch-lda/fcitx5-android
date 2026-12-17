@@ -130,17 +130,12 @@ class DataDescriptorPlugin : Plugin<Project> {
                     ?.getOrNull()
                     ?: mutableMapOf()
 
-            fun File.allParents(): List<File> =
-                if (parentFile == null || parentFile.path in map)
-                    listOf()
-                else
-                    listOf(parentFile) + parentFile.allParents()
             inputChanges.getFileChanges(inputDir).forEach { change ->
                 if (change.file.name == file.name)
                     return@forEach
                 logger.log(LogLevel.DEBUG, "${change.changeType}: ${change.normalizedPath}")
                 val relativeFile = change.file.relativeTo(file.parentFile)
-                val key = relativeFile.path.replace(File.separatorChar, '/')
+                val key = relativeFile.invariantSeparatorsPath
                 if (change.changeType == ChangeType.REMOVED || key in excludes.get()) {
                     map.remove(key)
                 } else {
@@ -149,8 +144,11 @@ class DataDescriptorPlugin : Plugin<Project> {
             }
             // calculate dirs
             inputDir.asFileTree.forEach {
-                it.relativeTo(file.parentFile).allParents().forEach { p ->
-                    map[p.path] = ""
+                var parent = it.relativeTo(file.parentFile).parentFile
+                while (parent != null) {
+                    val key = parent.invariantSeparatorsPath
+                    if (map.putIfAbsent(key, "") != null) break
+                    parent = parent.parentFile
                 }
             }
             serialize(map.toSortedMap(), symlinks.get())

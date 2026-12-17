@@ -153,6 +153,13 @@ abstract class BaseKeyboard(
             }
             if (def is SpaceKey) {
                 spaceKeys.add(this)
+                setOnLongClickListener {
+                    onAction(KeyAction.SpaceLongPressAction(holding = it.isPressed))
+                    true
+                }
+                onLongPressEndListener = { cancelled ->
+                    onAction(KeyAction.SpaceLongPressEndAction(cancelled))
+                }
                 swipeEnabled = spaceSwipeMoveCursor.getValue()
                 swipeRepeatEnabled = true
                 swipeThresholdX = selectionSwipeThreshold

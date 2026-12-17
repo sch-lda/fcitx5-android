@@ -40,6 +40,7 @@ import org.fcitx.fcitx5.android.input.picker.emoticonPicker
 import org.fcitx.fcitx5.android.input.picker.symbolPicker
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
 import org.fcitx.fcitx5.android.input.preedit.PreeditComponent
+import org.fcitx.fcitx5.android.input.voice.OfflineVoiceSession
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
 import org.fcitx.fcitx5.android.utils.unset
 import org.fcitx.fcitx5.android.utils.windowManager
@@ -107,6 +108,7 @@ class InputView(
     private val kawaiiBar = KawaiiBarComponent()
     private val horizontalCandidate = HorizontalCandidateComponent()
     private val keyboardWindow = KeyboardWindow()
+    private var voiceSession: OfflineVoiceSession? = null
     private val symbolPicker = symbolPicker()
     private val emojiPicker = emojiPicker()
     private val emoticonPicker = emoticonPicker()
@@ -336,6 +338,28 @@ class InputView(
         }
     }
 
+    fun startOfflineVoice() {
+        stopOfflineVoice()
+        val voice = OfflineVoiceSession(service, theme) {
+            voiceSession?.let { removeView(it.view) }
+            voiceSession = null
+        }
+        voiceSession = voice
+        add(voice.view, lParams(matchParent, wrapContent) {
+            above(keyboardView)
+            centerHorizontally()
+        })
+        voice.start()
+    }
+
+    fun finishOfflineVoice() {
+        voiceSession?.finish()
+    }
+
+    fun stopOfflineVoice() {
+        voiceSession?.cancel()
+    }
+
     override fun onStartHandleFcitxEvent() {
         val inputPanelData = fcitx.runImmediately { inputPanelCached }
         val inputMethodEntry = fcitx.runImmediately { inputMethodEntryCached }
@@ -383,6 +407,8 @@ class InputView(
     }
 
     override fun onDetachedFromWindow() {
+        // This view can be replaced while the IME itself remains bound.
+        stopOfflineVoice()
         advancedPrefs.unregisterOnChangeListener(onKeyboardSizeChangeListener)
         keyboardPrefs.unregisterOnChangeListener(onKeyboardSizeChangeListener)
         // clear DynamicScope, implies that InputView should not be attached again after detached.

@@ -12,6 +12,7 @@ aboutlibraries = "14.2.1"
 arrow = "2.3.0.1"
 
 [libraries]
+commons-compress = { module = "org.apache.commons:commons-compress", version = "1.28.0" }
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }
 android-desugarJDKLibs = { group = "com.android.tools", name = "desugar_jdk_libs", version = "2.1.5" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }

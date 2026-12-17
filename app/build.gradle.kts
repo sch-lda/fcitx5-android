@@ -9,6 +9,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val voiceRuntimeDir = providers.gradleProperty("voiceRuntimeDir").orElse(providers.environmentVariable("VOICE_RUNTIME_DIR"))
+val voiceLibraries = listOf("libsherpa-onnx-jni.so", "libonnxruntime.so")
+
 android {
     namespace = "org.fcitx.fcitx5.android"
 
@@ -37,6 +40,19 @@ android {
         viewBinding = true
         resValues = true
     }
+
+    val voiceRuntime = voiceRuntimeDir.orNull?.let { root ->
+        file(root).also { dir ->
+            require(voiceLibraries.all { dir.resolve("arm64-v8a/$it").isFile }) {
+                "voiceRuntimeDir must contain arm64-v8a/${voiceLibraries.joinToString(" and arm64-v8a/")}"
+            }
+            sourceSets.getByName("main").jniLibs.directories.add(dir.absolutePath)
+        }
+    }
+    defaultConfig {
+        buildConfigField("boolean", "OFFLINE_VOICE", (voiceRuntime != null).toString())
+    }
+    packaging.jniLibs.keepDebugSymbols += "**/libQnnHtpV*Skel.so"
 
     buildTypes {
         release {
@@ -85,6 +101,7 @@ dependencies {
     implementation(project(":lib:common"))
     implementation(libs.kotlinx.coroutines)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.commons.compress)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.autofill)

@@ -4,6 +4,7 @@
  */
 package org.fcitx.fcitx5.android.utils
 
+import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import java.io.File
@@ -11,7 +12,11 @@ import java.io.IOException
 
 object FileUtil {
 
-    private fun File.isSymlink(): Boolean = OsConstants.S_ISLNK(Os.lstat(path).st_mode)
+    fun isSymlink(file: File): Boolean = try {
+        OsConstants.S_ISLNK(Os.lstat(file.path).st_mode)
+    } catch (e: ErrnoException) {
+        if (e.errno == OsConstants.ENOENT || e.errno == OsConstants.ENOTDIR) false else throw e
+    }
 
     /**
      * Delete a [File].
@@ -19,23 +24,24 @@ object FileUtil {
      * If it's a symlink, don't follow.
      */
     fun removeFile(file: File) = runCatching {
-        if (!file.exists())
-            return@runCatching
-        val result = if (file.isSymlink()) {
+        val result = if (isSymlink(file)) {
             file.delete()
+        } else if (!file.exists()) {
+            true
         } else if (file.isDirectory) {
             file.walkBottomUp()
                 .onEnter {
                     // delete symlink (to directory) instead of entering it
-                    if (it.isSymlink()) {
-                        it.delete()
+                    if (isSymlink(it)) {
+                        if (!it.delete()) throw IOException("Cannot delete '${it.path}'")
                         false
                     } else {
                         true
                     }
                 }
                 .fold(true) { acc, it ->
-                    if (!it.exists()) acc else it.delete()
+                    val removed = it.delete() || (!it.exists() && !isSymlink(it))
+                    acc && removed
                 }
         } else {
             file.delete()

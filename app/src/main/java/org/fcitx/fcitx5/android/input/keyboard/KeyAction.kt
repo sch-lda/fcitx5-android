@@ -39,5 +39,7 @@ sealed class KeyAction {
 
     data class PickerSwitchAction(val key: PickerWindow.Key? = null) : KeyAction()
 
-    data object SpaceLongPressAction : KeyAction()
+    data class SpaceLongPressAction(val holding: Boolean) : KeyAction()
+
+    data class SpaceLongPressEndAction(val cancelled: Boolean) : KeyAction()
 }

@@ -86,6 +86,7 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
     var onDoubleTapListener: ((View) -> Unit)? = null
     var onRepeatListener: ((View) -> Unit)? = null
     var onGestureListener: OnGestureListener? = null
+    var onLongPressEndListener: ((cancelled: Boolean) -> Unit)? = null
 
     var soundEffect: InputFeedbacks.SoundEffect = InputFeedbacks.SoundEffect.Standard
 
@@ -138,12 +139,19 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
 
     fun cancelGestures() {
         isPressed = false
+        val wasLongPress = longPressTriggered
         resetState()
         // reset double tap state on cancel
         if (doubleTapEnabled) {
             maybeDoubleTap = false
             lastClickTime = 0
         }
+        if (wasLongPress) onLongPressEndListener?.invoke(true)
+    }
+
+    override fun onDetachedFromWindow() {
+        if (onLongPressEndListener != null) cancelGestures()
+        super.onDetachedFromWindow()
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -196,7 +204,9 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
                         repeatStarted ||
                         swipeRepeatTriggered ||
                         gestureConsumed)
+                val wasLongPress = longPressTriggered
                 resetState()
+                if (wasLongPress) onLongPressEndListener?.invoke(false)
                 if (shouldPerformClick) {
                     if (doubleTapEnabled) {
                         val now = System.currentTimeMillis()

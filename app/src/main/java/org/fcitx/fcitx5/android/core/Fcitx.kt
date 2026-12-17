@@ -538,6 +538,7 @@ class Fcitx(private val context: Context) : FcitxAPI, FcitxLifecycleOwner {
             registerFcitxEventHandler(::handleFirstRunReadyEvent)
         }
         registerFcitxEventHandler(::handleFcitxEvent)
+        lifecycle.launchWhenReady { ImeProfileGuard.restore(this@Fcitx) }
         lifecycleRegistry.postEvent(FcitxLifecycle.Event.ON_START)
         ClipboardManager.addOnUpdateListener(onClipboardUpdate)
         DataManager.addOnNextSyncedCallback {

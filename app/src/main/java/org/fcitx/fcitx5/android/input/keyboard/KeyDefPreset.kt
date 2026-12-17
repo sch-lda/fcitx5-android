@@ -213,10 +213,7 @@ class SpaceKey : KeyDef(
         viewId = R.id.button_space,
         soundEffect = InputFeedbacks.SoundEffect.SpaceBar
     ),
-    setOf(
-        Behavior.Press(KeyAction.SymAction(KeySym(FcitxKeyMapping.FcitxKey_space))),
-        Behavior.LongPress(KeyAction.SpaceLongPressAction)
-    )
+    setOf(Behavior.Press(KeyAction.SymAction(KeySym(FcitxKeyMapping.FcitxKey_space))))
 )
 
 class ReturnKey(percentWidth: Float = 0.15f) : KeyDef(

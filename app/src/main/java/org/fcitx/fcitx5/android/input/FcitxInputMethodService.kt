@@ -5,9 +5,11 @@
 
 package org.fcitx.fcitx5.android.input
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
@@ -30,6 +32,7 @@ import android.view.inputmethod.InlineSuggestionsRequest
 import android.view.inputmethod.InlineSuggestionsResponse
 import android.view.inputmethod.InputMethodSubtype
 import android.widget.FrameLayout
+import android.widget.Toast
 import android.widget.inline.InlinePresentationSpec
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
@@ -41,11 +44,13 @@ import androidx.autofill.inline.v1.InlineSuggestionUi
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.core.CapabilityFlag
 import org.fcitx.fcitx5.android.core.CapabilityFlags
 import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.core.FcitxEvent
@@ -65,6 +70,8 @@ import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.cursor.CursorRange
 import org.fcitx.fcitx5.android.input.cursor.CursorTracker
+import org.fcitx.fcitx5.android.input.voice.OfflineVoiceEngine
+import org.fcitx.fcitx5.android.utils.AppUtil
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
 import org.fcitx.fcitx5.android.utils.alpha
 import org.fcitx.fcitx5.android.utils.forceShowSelf
@@ -456,6 +463,31 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         }
     }
 
+    fun startOfflineVoice() {
+        if (!OfflineVoiceEngine.isAvailable || capabilityFlags.has(CapabilityFlag.Password) ||
+            !isInputViewShown || currentInputConnection == null
+        ) return
+        val app = applicationContext
+        val modelInstalled = OfflineVoiceEngine.hasModel(app)
+        if (!modelInstalled ||
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+        ) {
+            val message = if (OfflineVoiceEngine.qnnFailed && !modelInstalled) {
+                R.string.offline_voice_install_cpu
+            } else {
+                R.string.offline_voice_setup
+            }
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            AppUtil.launchMainToOfflineVoice(this)
+            return
+        }
+        inputView?.startOfflineVoice()
+    }
+
+    fun endOfflineVoice(cancelled: Boolean) {
+        if (cancelled) inputView?.stopOfflineVoice() else inputView?.finishOfflineVoice()
+    }
+
     private fun sendDownKeyEvent(eventTime: Long, keyEventCode: Int, metaState: Int = 0) {
         currentInputConnection?.sendKeyEvent(
             KeyEvent(
@@ -646,6 +678,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        inputView?.stopOfflineVoice()
         // request to show floating CandidatesView when pressing physical keyboard
         if (inputDeviceMgr.evaluateOnKeyDown(event, this)) {
             postFcitxJob {
@@ -728,6 +761,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+        inputView?.stopOfflineVoice()
         // update selection as soon as possible
         // sometimes when restarting input, onUpdateSelection happens before onStartInput, and
         // initialSel{Start,End} is outdated. but it's the client app's responsibility to send
@@ -1051,6 +1085,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        inputView?.stopOfflineVoice()
         Timber.d("onFinishInputView: finishingInput=$finishingInput")
         decorLocationUpdated = false
         inputDeviceMgr.onFinishInputView()
@@ -1067,6 +1102,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onFinishInput() {
+        inputView?.stopOfflineVoice()
         Timber.d("onFinishInput")
         postFcitxJob {
             focus(false)
@@ -1087,6 +1123,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onDestroy() {
+        inputView?.stopOfflineVoice()
         recreateInputViewPrefs.forEach {
             it.unregisterOnChangeListener(recreateInputViewListener)
         }
@@ -1095,6 +1132,14 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         super.onDestroy()
         // Fcitx might be used in super.onDestroy()
         FcitxDaemon.disconnect(javaClass.name)
+    }
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_UI_HIDDEN && OfflineVoiceEngine.isAvailable) {
+            lifecycleScope.launch(Dispatchers.IO) { OfflineVoiceEngine.releaseIdleRecognizer() }
+        }
     }
 
     private var showingDialog: Dialog? = null
